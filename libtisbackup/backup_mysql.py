@@ -65,7 +65,7 @@ class backup_mysql(backup_generic):
 
         self.ssh = paramiko.SSHClient()
         self.ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        self.ssh.connect(self.server_name,username='root',pkey = mykey, port=self.ssh_port)
+        self.ssh.connect(self.server_name,username=self.remote_user,pkey = mykey, port=self.ssh_port)
 
         self.db_passwd=self.db_passwd.replace('$','\$')
         if not self.db_name:
