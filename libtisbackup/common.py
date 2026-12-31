@@ -228,7 +228,8 @@ def monitor_stdout(aprocess, onoutputdata,context):
     assert(isinstance(aprocess,subprocess.Popen))
     read_set = []
     stdout = []
-    line = ''
+    # Buffer raw bytes until a complete line is available for UTF-8 decoding.
+    line = bytearray()
 
     if aprocess.stdout:
         read_set.append(aprocess.stdout)
@@ -246,42 +247,41 @@ def monitor_stdout(aprocess, onoutputdata,context):
         # Reads one line from stdout
         if aprocess.stdout in rlist:
             data = os.read(aprocess.stdout.fileno(), 1)
-            data = data.decode(errors='ignore')
-            if data == "":
+            if not data:
                 aprocess.stdout.close()
                 read_set.remove(aprocess.stdout)
-            while data and not data in ('\n','\r'):
-                line += data
+            while data and data not in (b'\n',b'\r'):
+                line.extend(data)
                 data = os.read(aprocess.stdout.fileno(), 1)
-                data = data.decode(errors='ignore')
-            if line or data in ('\n','\r'):
-                stdout.append(line)
+            if line or data in (b'\n',b'\r'):
+                decoded_line = line.decode('utf-8', errors='replace')
+                stdout.append(decoded_line)
                 if onoutputdata:
-                    onoutputdata(line,context)
-            line=''
+                    onoutputdata(decoded_line,context)
+            line.clear()
 
         # Reads one line from stderr
         if aprocess.stderr in rlist:
             data = os.read(aprocess.stderr.fileno(), 1)
-            data = data.decode(errors='ignore')
-            if data == "":
+            if not data:
                 aprocess.stderr.close()
                 read_set.remove(aprocess.stderr)
-            while data and not data in ('\n','\r'):
-                line += data
+            while data and data not in (b'\n',b'\r'):
+                line.extend(data)
                 data = os.read(aprocess.stderr.fileno(), 1)
-                data = data.decode(errors='ignore')
-            if line or data in ('\n','\r'):
-                stdout.append(line)
+            if line or data in (b'\n',b'\r'):
+                decoded_line = line.decode('utf-8', errors='replace')
+                stdout.append(decoded_line)
                 if onoutputdata:
-                    onoutputdata(line,context)
-            line=''
+                    onoutputdata(decoded_line,context)
+            line.clear()
 
     aprocess.wait()
     if line:
-        stdout.append(line)
+        decoded_line = line.decode('utf-8', errors='replace')
+        stdout.append(decoded_line)
         if onoutputdata:
-            onoutputdata(line,context)
+            onoutputdata(decoded_line,context)
     return "\n".join(stdout)
 
 
